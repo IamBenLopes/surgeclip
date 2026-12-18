@@ -216,4 +216,23 @@ main:has(#review){background:linear-gradient(var(--ink) calc(100% - 105svh),var(
  .director .kicker{display:none}
  .director .jump{margin-top:2px;font-size:15px}
 }
+html:not(.flat) :is(.first,.last,.lines){will-change:transform}
+html:not(.flat) .picture{transform-origin:50% 0}
+html:not(.flat) .ghost{will-change:opacity}
+/* Scroll exposure uses the same photo as the brush without repainting the canvas. */
+html:not(.flat) .ghost:after{content:"";position:absolute;inset:0;pointer-events:none;background:url(shoulder.webp) center/contain no-repeat;opacity:var(--exposure,0);will-change:opacity}
+html:not(.flat) .sweep{will-change:transform}
+/* Focus and scrollIntoView must never pan the artwork inside a scene. */
+html.enhanced :is(.pin,.hero,.director,.hud,.sweep){overflow:clip}
+@media(max-height:540px) and (min-aspect-ratio:6/5){
+ html:not(.flat) .opening{--height:100svh}
+ html:not(.flat) :is(.hero,.director){min-height:100svh}
+ html:not(.flat) .pin{--fh:min(59svh,calc(100svh - 148px))}
+ html:not(.flat) .director h2{font-size:min(9.8vw,19svh);margin:0 0 8px}
+ html:not(.flat) .director p{font-size:clamp(14px,3.8svh,17px)}
+ html:not(.flat) .gear-hint{top:calc(100% + 5px);font-size:13px}
+ html:not(.flat) .rec-actions{top:calc(100% + 6px)}
+ html:not(.flat) :is(.rec-actions,.camera-meta){left:50%;translate:-50% 0;min-width:160px;white-space:nowrap}
+ html:not(.flat) .next-shot{min-height:34px}
+}
 

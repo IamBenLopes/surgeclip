@@ -24,7 +24,7 @@ function dab(x,y,r,a){
 function paint(time){
  paintFrame=0;
  const delta=Math.min(time-last,80);last=time;
- const goal=held?1:auto;
+ const goal=held?1:0;
  fade=reduce.matches?goal:lerp(fade,goal,1-Math.exp(-delta/90));
  if(Math.abs(fade-goal)<.002)fade=goal;
  ctx.clearRect(0,0,640,723);ctx.globalCompositeOperation='source-over';
@@ -74,7 +74,7 @@ let frame=0,loaded=false;
 function loadCamera(){
  if(loaded)return;
  loaded=true;
- const tag=document.createElement('script');tag.src='./assets/device.js?v=mouse3';tag.async=true;document.body.append(tag);
+ const tag=document.createElement('script');tag.src='./assets/device.js?v=glide1';tag.async=true;document.body.append(tag);
 }
 const first=q('.first'),surname=q('.last'),lines=q('.lines'),bottom=q('.bottom'),role=q('.role'),finder=q('.finder'),hud=q('.hud'),signature=q('.autograph'),shutter=q('.shutter'),header=q('header'),pin=q('.pin');
 const sweep=q('.sweep'),[trackA,trackB]=sweep.children,progress=q('.film-progress'),tilt=q('.tilt'),capture=q('.capture'),note=q('#capture-note');
@@ -84,7 +84,10 @@ gsap.registerPlugin(ScrollTrigger,SplitText);
 gsap.defaults({ease:'expo.out'});
 ScrollTrigger.config({ignoreMobileResize:true});
 let lenis,scene,shape,velocity=0,vs=0,reviewTrigger,resizeHandle,phase=0,openingTL;
-const fx=gsap.parseEase('power3.inOut'),out=gsap.parseEase('power3.out');
+const out=gsap.parseEase('power3.out');
+// Keep the mask moving on the first notch and avoid an acceleration spike
+// in the middle. The scroll itself already eases in and out.
+const glide=u=>u+u*(1-u)*(.92*u-.20);
 const transform=(el,str)=>{if(el.style.transform!==str)el.style.transform=str};
 const opacity=(el,value)=>{if(el.style.opacity!==String(value))el.style.opacity=value};
 function enabled(el,on){if(el.inert===on){el.inert=!on;el.classList.toggle('active',on)}}
@@ -96,17 +99,14 @@ function measure(){
 function draw(s){
  const flat=plain.matches;
  const {w,h,fw,fh,x,y,photoScale,photoX,photoY}=shape;
- const take=flat?0:fx(clamp((s-.012)/.244)),exit=flat?1:fx(clamp((s-.425)/.217));
- const gone=flat?0:out(clamp(s/.17)),hide=flat?0:out(clamp(s/.087));
- const turn=flat?1:clamp((s-.575)/.332);
- const newAuto=flat?0:smooth(.002,.068,s)*(1-smooth(.08,.174,s));
- if(auto!==newAuto){auto=newAuto;schedule()}
- enabled(hero,flat||s<.12);enabled(finder,flat||(s>.21&&s<.555));enabled(director,flat||s>.636);
- if(scrollY>h*.17&&scrollY<h*4.85&&(!loaded||!q('.device-still').hasAttribute('src'))){
-  const still=q('.device-still');still.src=still.dataset.src;loadCamera();
- }
+ const take=flat?0:glide(clamp(s/.282)),exit=flat?1:smooth(.422,.651,s);
+ const gone=flat?0:1-(1-clamp(s/.222))**2,hide=flat?0:smooth(0,.094,s);
+ const turn=flat?1:clamp((s-.586)/.51);
+ const newAuto=flat?0:smooth(0,.042,s)*(1-smooth(.08,.154,s));
+ if(auto!==newAuto){auto=newAuto;ghost.style.setProperty('--exposure',auto)}
+ enabled(hero,flat||s<.095);enabled(finder,flat||(s>.237&&s<.52));enabled(director,flat||s>.62);
  if(!flat){
-  sweep.style.visibility=s>.001&&s<.66?'visible':'hidden';
+  sweep.style.visibility=s<.66?'visible':'hidden';
   const mat=take>.999?'inset('+y+'px '+x+'px '+(h-fh-y)+'px round 8px)':take===0?'none':'inset('+y*take+'px '+x*take+'px '+(h-fh-y)*take+'px round '+take*8+'px)';
   if(hero.style.clipPath!==mat)hero.style.clipPath=mat;
   picture.style.transformOrigin='50% 0';
@@ -114,12 +114,12 @@ function draw(s){
   transform(lines,'rotate('+(-23*take)+'deg) scale('+(1+.28*take)+')');
   first.style.translate=(-gone*42)+'vw 0';surname.style.translate=gone*42+'vw 0';
   opacity(ghost,1-smooth(.061,.154,s));opacity(bottom,1-hide);opacity(role,1-hide);
-  const ui=smooth(.152,.246,s);
+  const ui=smooth(.206,.281,s);
   opacity(finder,ui);opacity(signature,smooth(.126,.18,s)*(1-smooth(.253,.311,s)));
   signature.style.strokeDashoffset=1-out(clamp((s-.127)/.152));
   transform(trackA,'translate3d('+(-9-83*s)+'vw,0,0)');
   transform(trackB,'translate3d('+(-69+105*s)+'vw,0,0)');
-  transform(shutter,'translate3d(0,'+(109-120*fx(clamp((s-.419)/.216)))+'%,0) skewY(-3deg)');
+  transform(shutter,'translate3d(0,'+(110-121*smooth(.404,.642,s))+'%,0) skewY(-3deg)');
   transform(director,'translate3d(0,'+((1-exit)*105)+'%,0)');
   const enter=out(clamp((s-.584)/.238));
   transform(copy,'translate3d(0,'+(1-enter)*11+'svh,0)');opacity(copy,enter);
@@ -132,27 +132,45 @@ function draw(s){
 function setPlain(){
  for(const el of [first,surname,hero,lines,ghost,role,bottom,picture,finder,signature,device,copy,shutter,director,trackA,trackB])el.removeAttribute('style');
 }
-let wheelScroll=0;
-function syncLenis(t){lenis?.raf(t*1000)}
+let wheelScroll=0,clock=0;
+function syncLenis(_,ms){clock+=Math.min(ms,34);lenis?.raf(clock)}
 function initMotion(){
  lenis?.destroy();lenis=null;gsap.ticker.remove(syncLenis);
  if(!reduce.matches){
-  lenis=new Lenis({lerp:.127,smoothWheel:true,syncTouch:false,wheelMultiplier:.95,autoRaf:false,stopInertiaOnNavigate:true});
+  // creatorMotion already resolved OS preference + explicit visitor choice.
+  // A second OS check in Lenis would silently jump to every requested anchor.
+  lenis=new Lenis({respectReducedMotion:false,lerp:.109,smoothWheel:true,syncTouch:false,wheelMultiplier:.95,autoRaf:false,stopInertiaOnNavigate:true});
   lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(syncLenis,false,true);
  }
 }
 gsap.ticker.lagSmoothing(0);
 const splitConfig={type:'chars,words',mask:'chars',aria:'auto',charsClass:'glyph'};
+let requested=0;
+function present(value){
+ phase=value;
+ openingTL.progress(value);
+ draw(value);
+}
+function scrub(_,ms){
+ if(plain.matches||requested===phase||!openingTL)return;
+ // Filter discrete wheel, scrollbar and keyboard jumps in visual space only.
+ // Native touch and document position always remain under the user's control.
+ const dt=Math.min(ms,34)/1000,delta=requested-phase;
+ const step=Math.min(Math.abs(delta)*(1-Math.exp(-dt*23)),dt*1.08);
+ present(Math.abs(delta)<.00006?requested:phase+Math.sign(delta)*step);
+}
+gsap.ticker.add(scrub);
 function sceneSetup(){
  scene?.revert();scene=gsap.context(()=>{
   initMotion();setPlain();measure();
-  const play={s:0};phase=0;
+  phase=requested=0;openingTL=null;
   if(!plain.matches){
-   // The pin is CSS sticky. GSAP scrubs the shared portrait and gate without a JS scroll lock.
-   openingTL=gsap.timeline({scrollTrigger:{trigger:opening,start:'top top',end:'bottom bottom',scrub:true,invalidateOnRefresh:true,onRefreshInit:measure,onRefresh:self=>draw(phase=self.progress)}})
-    .to(play,{s:1,duration:1,ease:'none',onUpdate:()=>draw(phase=play.s)},0);
+   openingTL=gsap.timeline({paused:true}).to({},{duration:1},0);
    const topic=SplitText.create(q('.copy h2'),splitConfig);
    openingTL.from(topic.chars,{yPercent:110,stagger:.006,duration:.135,ease:'power3.out'},.575);
+   ScrollTrigger.create({trigger:opening,start:'top top',end:'bottom bottom',onRefreshInit:measure,
+    onUpdate:self=>{requested=self.progress},
+    onRefresh:self=>present(requested=self.progress)});
    for(const [title,when] of [['#angles-title','top 94%'],['#contact h2','top 96%']]){
     const split=SplitText.create(title,splitConfig);
     gsap.from(split.chars,{yPercent:114,rotate:4,duration:1.08,stagger:.032,scrollTrigger:{trigger:title,start:when,toggleActions:'play none none reverse'}});
@@ -171,17 +189,30 @@ function sceneSetup(){
 function announceReview(trigger){
  window.dispatchEvent(new CustomEvent('reviewprogress',{detail:{progress:trigger.progress,velocity:plain.matches?0:trigger.getVelocity()}}));
 }
-function approach(){
- if(scrollY>hero.offsetHeight*.17){
-  const still=q('.device-still');if(!still.hasAttribute('src'))still.src=still.dataset.src;
-  if(scrollY<hero.offsetHeight*4.85){loadCamera();removeEventListener('scroll',approach)}
- }
+const still=q('.device-still');
+function prime(){
+ if(loaded)return;
+ still.fetchPriority='low';still.src=still.dataset.src;
+ loadCamera();
 }
-addEventListener('scroll',approach,{passive:true});
+// Let the high-priority portrait win the connection, then warm up WebGL
+// behind the intro instead of compiling shaders during the first transition.
+if(!plain.matches&&!navigator.connection?.saveData&&!location.hash){
+ q('.face').decode().catch(()=>{}).then(prime);
+}
+const nearby=new IntersectionObserver(entries=>{
+ if(entries.some(e=>e.isIntersecting)){prime();nearby.disconnect()}
+},{rootMargin:'100% 0px'});
+nearby.observe(q('#record'));nearby.observe(q('#inside'));
 sceneSetup();
 plain.addEventListener('change',sceneSetup);
 addEventListener('pageshow',()=>{lenis?.resize();ScrollTrigger.refresh()});
-addEventListener('resize',()=>{clearTimeout(resizeHandle);resizeHandle=setTimeout(()=>{measure();lenis?.resize();ScrollTrigger.refresh();draw(phase)},160)});
+let lastWidth=innerWidth,lastHeight=innerHeight;
+addEventListener('resize',()=>{
+ if(innerWidth===lastWidth&&matchMedia('(pointer:coarse)').matches&&Math.abs(innerHeight-lastHeight)<lastHeight*.22)return;
+ lastWidth=innerWidth;lastHeight=innerHeight;
+ clearTimeout(resizeHandle);resizeHandle=setTimeout(()=>{lenis?.resize();ScrollTrigger.refresh()},160)
+});
 function jumpTo(hash,push=false){
  const target=document.getElementById(hash.slice(1));if(!target)return;
  if(push&&hash!==location.hash)history.pushState(null,'',hash);
@@ -190,7 +221,7 @@ function jumpTo(hash,push=false){
   if(focus.matches('section,.director'))focus.setAttribute('tabindex','-1');
   if(focus.matches('section,.director,button'))focus.focus({preventScroll:true});
  };
- if(lenis)lenis.scrollTo(target,{duration:1.24,easing:gsap.parseEase('power3.inOut'),onComplete:end});
+ if(lenis)lenis.scrollTo(target,{duration:hash==='#inside'?1.39:1.24,easing:t=>smooth(0,1,t),onComplete:end});
  else{target.scrollIntoView();end()}
 }
 document.addEventListener('click',e=>{
@@ -313,6 +344,27 @@ if(!intro)root.classList.remove('loading');
 if(intro){
  root.classList.add('loading');
  const leader=gsap.timeline().from('#leader svg',{scale:.69,rotation:-9,duration:.56}).from('#leader i',{scaleX:0,duration:.69},0);
+ // Composite the masked portrait, type and finder under the blue leader
+ // before the first wheel event. Never move the document or focus.
+ const cover=q('#leader');
+ if(!navigator.connection?.saveData){
+  cover.style.opacity='.998';
+  requestAnimationFrame(()=>{
+   if(scrollY||plain.matches||!root.classList.contains('loading')){cover.style.opacity='';return}
+   hero.style.clipPath='inset(9% 18% 12% round 6px)';
+   transform(picture,'translate3d(1px,2px,0) scale(.91)');
+   transform(lines,'rotate(-8deg) scale(1.1)');
+   transform(sweep,'skewY(-1deg)');
+   ghost.style.setProperty('--exposure','.7');
+   opacity(finder,.6);
+   requestAnimationFrame(()=>{
+    cover.style.opacity='';
+    ghost.style.setProperty('--exposure',auto);
+    sweep.style.transform='';
+    if(!plain.matches)draw(phase);
+   });
+  });
+ }
  Promise.race([Promise.all([document.fonts.ready,q('.face').decode().catch(()=>{})]),new Promise(r=>setTimeout(r,1100))]).then(()=>{
   leader.to('#leader',{yPercent:-110,skewY:-4,duration:.86,onComplete:()=>root.classList.remove('loading')},Math.max(.42,leader.time()))
    .from('.face',{yPercent:5,duration:1.12},'<.04')

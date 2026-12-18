@@ -1,9 +1,14 @@
-// A deliberate choice is scoped to this URL. Ordinary visits follow the browser.
+// The URL can preview a mode. Only an explicit button press remembers it in this tab.
 (()=>{
   const root=document.documentElement, system=matchMedia('(prefers-reduced-motion: reduce)');
-  const short=matchMedia('(max-height: 358px), (max-height: 540px) and (pointer:coarse), (max-height:540px) and (max-aspect-ratio:6/5)');
+  const short=matchMedia('(max-height: 319px), (max-height:540px) and (max-aspect-ratio:6/5)');
   const reduce=new EventTarget(), plain=new EventTarget();
-  let choice=new URL(location.href).searchParams.get('motion');
+  function preference(){
+    const value=new URL(location.href).searchParams.get('motion');
+    if(value==='full'||value==='reduce')return value;
+    try{return sessionStorage.getItem('bl.motion')}catch{return null}
+  }
+  let choice=preference();
   let control;
   function apply(){
     const minimal=choice==='full'?false:choice==='reduce'?true:system.matches;
@@ -40,6 +45,7 @@
     control=document.querySelector('.motion-switch');
     control.onclick=()=>{
       choice=reduce.matches?'full':'reduce';
+      try{sessionStorage.setItem('bl.motion',choice)}catch{}
       const url=new URL(location.href);
       url.searchParams.set('motion',choice);
       try{history.replaceState(history.state,'',url)}catch{/* Some local file readers disallow changing a query. */}
@@ -47,9 +53,9 @@
     };
     apply();
   },{once:true});
-  system.addEventListener('change',()=>{choice=null;apply()});
+  system.addEventListener('change',()=>{try{sessionStorage.removeItem('bl.motion')}catch{}choice=null;apply()});
   short.addEventListener('change',apply);
-  window.addEventListener('popstate',()=>{choice=new URL(location.href).searchParams.get('motion');apply()});
+  window.addEventListener('popstate',()=>{choice=preference();apply()});
   apply();
   if(!location.hash&&!plain.matches&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
     root.classList.add('loading');setTimeout(()=>root.classList.remove('loading'),2600);
