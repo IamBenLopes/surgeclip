@@ -132,8 +132,15 @@ function draw(s){
 function setPlain(){
  for(const el of [first,surname,hero,lines,ghost,role,bottom,picture,finder,signature,device,copy,shutter,director,trackA,trackB])el.removeAttribute('style');
 }
-let wheelScroll=0,clock=0;
-function syncLenis(_,ms){clock+=Math.min(ms,34);lenis?.raf(clock)}
+let wheelScroll=0,clock=0,previousFrame=16,frameStep=16;
+// Soften an isolated raster stall, then follow the actual frame cadence.
+// A fixed cap would make a one-second move take many seconds on slow displays.
+function syncLenis(_,ms){
+ frameStep=Math.max(0,Math.min(ms,Math.max(24,previousFrame*1.5)));
+ previousFrame=ms;
+ clock+=frameStep;
+ lenis?.raf(clock);
+}
 function initMotion(){
  lenis?.destroy();lenis=null;gsap.ticker.remove(syncLenis);
  if(!reduce.matches){
@@ -151,11 +158,11 @@ function present(value){
  openingTL.progress(value);
  draw(value);
 }
-function scrub(_,ms){
+function scrub(){
  if(plain.matches||requested===phase||!openingTL)return;
  // Filter discrete wheel, scrollbar and keyboard jumps in visual space only.
  // Native touch and document position always remain under the user's control.
- const dt=Math.min(ms,34)/1000,delta=requested-phase;
+ const dt=frameStep/1000,delta=requested-phase;
  const step=Math.min(Math.abs(delta)*(1-Math.exp(-dt*23)),dt*1.08);
  present(Math.abs(delta)<.00006?requested:phase+Math.sign(delta)*step);
 }
