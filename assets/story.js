@@ -221,7 +221,13 @@ function jumpTo(hash,push=false){
   if(focus.matches('section,.director'))focus.setAttribute('tabindex','-1');
   if(focus.matches('section,.director,button'))focus.focus({preventScroll:true});
  };
- if(lenis)lenis.scrollTo(target,{duration:hash==='#inside'?1.39:1.24,easing:t=>smooth(0,1,t),onComplete:end});
+ if(lenis){
+  // Browser focus navigation can move the page before its scroll event.
+  // Sample both coordinates together so anchors never inherit a stale offset.
+  const y=window.scrollY, destination=target.getBoundingClientRect().top+y;
+  if(Math.abs(lenis.animatedScroll-y)>1)lenis.reset();
+  lenis.scrollTo(destination,{duration:hash==='#inside'?1.39:1.24,easing:t=>smooth(0,1,t),onComplete:end});
+ }
  else{target.scrollIntoView();end()}
 }
 document.addEventListener('click',e=>{
