@@ -2,11 +2,10 @@
   'use strict';
   const section = document.querySelector('#review');
   if (!section) return;
-  const choices = [...document.querySelectorAll('input[name="angle"]')];
   const cuts = [
-    ['The reveal', 'I’ll show the finished shot first, then rewind to how we got it.', 'portrait-960.webp'],
-    ['The test', 'Can it shoot after dark? Let’s take it out at night and see.', 'eye-camera.webp'],
-    ['The detail', 'I’ll open on the click of a dial, then pull back to show what changed.', 'device.webp'],
+    ['UGC', 'I film a product demo or a first impression that your brand can post on its own pages.', 'portrait-960.webp'],
+    ['Campaigns', 'Give me the campaign goal and the key points. I’ll work them into a short video in my own voice.', 'eye-camera.webp'],
+    ['Affiliate', 'I show how I use your product on my channels and share an affiliate link so viewers can find it.', 'device.webp'],
   ];
   const arrow = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M1 12h36M26 1l11 11-11 11" fill="none" stroke="currentColor" stroke-width="2.3"/></svg>';
   const frames = cuts.map(([title, , file], i) => `
@@ -16,34 +15,34 @@
           <img alt="" loading="lazy" decoding="async" draggable="false" data-src="assets/${file}">
         </div>
         ${i === 1 ? '<div class="rv-night"><img alt="" loading="lazy" decoding="async" draggable="false" data-src="assets/review-night.jpg"></div>' : ''}
-        <span class="rv-id">TAKE 0${i + 1}</span>
+        <span class="rv-id">0${i + 1}</span>
         <span class="rv-indicator"><svg viewBox="0 0 30 24"><path d="m3 12 8 8L27 4" fill="none" stroke="currentColor" stroke-width="4"/></svg></span>
         <span class="rv-title">${title}</span>
       </div>
     </div>`).join('');
   section.innerHTML = `
     <div class="rv-plate">
-      <h2 aria-label="Pick a take." class="rv-heading">
-        <span aria-hidden="true">Pick a</span>
-        <span aria-hidden="true">take.<svg viewBox="0 0 400 203" preserveAspectRatio="none" fill="none">
+      <h2 aria-label="What I offer." class="rv-heading">
+        <span aria-hidden="true">What I</span>
+        <span aria-hidden="true">offer.<svg viewBox="0 0 400 203" preserveAspectRatio="none" fill="none">
           <path pathLength="1" d="M266 21C188 9 13 68 11 140C9 204 252 195 352 114C441 42 351 -19 186 33C138 47 93 69 69 90" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
         </svg></span>
       </h2>
-      <div class="rv-track" role="slider" tabindex="0" aria-label="Choose an opening for your brief" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-valuetext="The reveal">${frames}</div>
-      <button class="rv-back" type="button" aria-label="Previous take">${arrow}</button>
-      <button class="rv-next" type="button" aria-label="Next take">${arrow}</button>
+      <div class="rv-track" role="slider" tabindex="0" aria-label="Explore ways to work with Benjamin" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-valuetext="UGC">${frames}</div>
+      <button class="rv-back" type="button" aria-label="Previous service">${arrow}</button>
+      <button class="rv-next" type="button" aria-label="Next service">${arrow}</button>
     </div>
     <div class="rv-caption">
       <p aria-live="polite" aria-atomic="true"></p>
-      <a class="rv-edit" href="#angles">Edit the brief ${arrow}</a>
+      <a class="rv-edit" href="#contact">Get in touch ${arrow}</a>
     </div>`;
   const approaching = new IntersectionObserver(entries => {
     if(!entries.some(e => e.isIntersecting))return;
-    document.querySelectorAll('#review img[data-src], #angles img[data-src]').forEach(img=>{img.src=img.dataset.src});
+    document.querySelectorAll('#review img[data-src]').forEach(img=>{img.src=img.dataset.src});
     approaching.disconnect();
   }, {rootMargin:'85% 0px'});
   approaching.observe(section);
-  approaching.observe(document.querySelector('#angles'));
+
   const get = s => section.querySelector(s);
   const track = get('.rv-track');
   const heading = get('.rv-heading');
@@ -58,7 +57,7 @@
   const wrap = n => ((n % 3) + 3) % 3;
   const cyc = d => wrap(d + 1.5) - 1.5;
   const quart = t => 1 - (1 - clamp(t, 0, 1)) ** 4;
-  let selected = Math.max(0, choices.findIndex(x => x.checked));
+  let selected = 0;
   let target = selected, current = selected, speed = 0;
   let before = 0, running = false, drag = null, dragged = false;
   let progress = .5, impulse = 0, pitch, lift, radius;
@@ -117,7 +116,7 @@
     if (ticker) ticker.add(tick);
     else requestAnimationFrame(tick);
   }
-  function choose(index, notify = true) {
+  function choose(index) {
     target = index;
     selected = wrap(index);
     const [name, line] = cuts[selected];
@@ -129,20 +128,9 @@
     if (!reduced.matches && p.animate) p.animate([
       {opacity: .2, transform: 'translateY(7px)'}, {opacity: 1, transform: 'none'}
     ], {duration: 410, easing:'cubic-bezier(.16,1,.3,1)'});
-    if (notify && choices[selected]) {
-      choices[selected].checked = true;
-      choices[selected].dispatchEvent(new Event('change', {bubbles:true}));
-    }
     animate();
   }
   const nearest = index => Math.round(target) + cyc(index - Math.round(target));
-  choices.forEach((choice, index) => choice.addEventListener('change', () => {
-    if (choice.checked && index !== selected) choose(nearest(index), false);
-  }));
-  window.addEventListener('takecaptured', e => {
-    const index = e.detail?.index;
-    if (Number.isInteger(index) && cuts[index]) choose(nearest(index));
-  });
   window.addEventListener('reviewprogress', e => {
     if (reduced.matches) return;
     const {progress: value, velocity} = e.detail;
@@ -208,5 +196,5 @@
   reduced.addEventListener('change', layout);
   narrow.addEventListener('change', layout);
   layout();
-  choose(selected, false);
+  choose(selected);
 })();

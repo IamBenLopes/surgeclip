@@ -171,13 +171,13 @@ function sceneSetup(){
    ScrollTrigger.create({trigger:opening,start:'top top',end:'bottom bottom',onRefreshInit:measure,
     onUpdate:self=>{requested=self.progress},
     onRefresh:self=>present(requested=self.progress)});
-   for(const [title,when] of [['#angles-title','top 94%'],['#contact h2','top 96%']]){
+   for(const [title,when] of [['#contact h2','top 96%']]){
     const split=SplitText.create(title,splitConfig);
     gsap.from(split.chars,{yPercent:114,rotate:4,duration:1.08,stagger:.032,scrollTrigger:{trigger:title,start:when,toggleActions:'play none none reverse'}});
    }
    gsap.fromTo('#review',{clipPath:'polygon(0 0,100% 11%,100% 100%,0% 100%)'},{clipPath:'polygon(0 0,100% 0,100% 100%,0% 100%)',scrollTrigger:{trigger:'#review',start:'top bottom',end:'top 16%',scrub:true}});
-   gsap.from('.studio .monitor',{yPercent:20,rotation:6,scale:.88,ease:'power3.out',scrollTrigger:{trigger:'.studio',start:'top 95%',end:'center 56%',scrub:true}});
-   gsap.from('.selects',{y:56,opacity:0,duration:.76,scrollTrigger:{trigger:'.selects',start:'top 93%',toggleActions:'play none none reverse'}});
+
+
    gsap.fromTo('#contact',{clipPath:'polygon(0% 15%,100% 0%,100% 100%,0% 100%)'},{clipPath:'polygon(0% 0%,100% 0%,100% 100%,0% 100%)',ease:'power3.out',scrollTrigger:{trigger:'#contact',start:'top bottom',end:'top 25%',scrub:true}});
    gsap.from('.end-lines',{scale:1.45,rotation:22,scrollTrigger:{trigger:'#contact',start:'top bottom',end:'bottom bottom',scrub:true}});
   }
@@ -243,7 +243,7 @@ function point(e){
  px=e.clientX;py=e.clientY;if(!over){dx=px;dy=py;over=true;transform(cursor,'translate3d('+dx+'px,'+dy+'px,0)');opacity(cursor,1)}
  const interactive=e.target.closest('a,button,input,label,canvas,[role=slider]');
  cursor.classList.toggle('over',!!interactive);cursor.classList.toggle('scan',!!e.target.closest('.ghost'));
- const next=e.target.closest('header a,.scroll,.peek,.jump,.emails a,.draft,.next-shot,.rv-edit,.capture');
+ const next=e.target.closest('header a,.scroll,.peek,.jump,.emails a,.next-shot,.rv-edit,.capture');
  if(pointerTarget!==next){
   if(pointerTarget)gsap.to(pointerTarget,{x:0,y:0,duration:.56,overwrite:'auto'});
   pointerTarget=next;
@@ -326,9 +326,9 @@ let rolling=false,started=0;
 function finishTake(){
  if(!rolling)return;
  rolling=false;gsap.ticker.remove(tickTake);finder.classList.remove('taking');
- note.textContent='Take 01 ready to review';capture.setAttribute('aria-label','Record another simulated take');
- q('.next-shot').textContent='Review the takes ↓';q('.next-shot').href='#review';
- window.dispatchEvent(new CustomEvent('takecaptured',{detail:{index:0}}));
+ note.textContent='Demo complete · nothing was saved';capture.setAttribute('aria-label','Play the demo again');
+ q('.next-shot').textContent='See what I offer ↓';q('.next-shot').href='#review';
+
  if(!reduce.matches)gsap.fromTo('.flash',{opacity:.72},{opacity:0,duration:.64});
 }
 function tickTake(){
@@ -339,7 +339,7 @@ function tickTake(){
 capture.onclick=()=>{
  if(rolling)return finishTake();
  started=performance.now();rolling=true;finder.classList.add('taking');gsap.ticker.add(tickTake);
- note.textContent='Recording a sample…';capture.setAttribute('aria-label','Stop simulated recording');
+ note.textContent='Playing the demo…';capture.setAttribute('aria-label','Stop the demo');
  if(!reduce.matches){
   gsap.fromTo('.brackets',{scale:1.3,opacity:.2},{scale:.94,opacity:1,duration:.72,overwrite:true});
   gsap.fromTo('.face',{filter:'blur(5px)',scale:1.035},{filter:'blur(0px)',scale:1,duration:.84,clearProps:'filter,scale',overwrite:true});
@@ -381,32 +381,105 @@ if(intro){
 document.fonts.ready.then(()=>{measure();ScrollTrigger.refresh();if(location.hash&&scrollY<2){const anchor=document.getElementById(location.hash.slice(1));if(anchor)anchor.scrollIntoView()}});
 
 
-const choices=[...document.querySelectorAll('[name=angle]')],brand=q('#brand'),monitor=q('.monitor'),email=q('#email').textContent.trim();
-const captions=['How did I get this shot?','Can it film in the dark?','Listen to that click.'];
+const email=q('#email').textContent.trim();
+const brand=q('#brand');
 function brief(){
- const i=choices.findIndex(el=>el.checked);
+ const shot=q('[name=angle]:checked');
  const product=brand.value.trim();
- const title=choices[i].value;
- const subject=(product||'Video collaboration')+' — '+title;
- const body=['Hi Benjamin,','','I’d love to work with you on a TikTok video.','','Brand or product: '+product,'Opening: '+title+' — '+choices[i].parentElement.querySelector('small').textContent,'What we want people to remember: ','Timing: ','Budget: ','','Thanks,'].join('\r\n');
- q('.draft').href='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
- monitor.dataset.take=i;q('.subtitles').textContent=captions[i];q('.count span').textContent='0'+(i+1);
- q('.build textarea').value=body;
- return body;
+ subject=(product||'Video collaboration')+' — '+shot.value;
+ return ['Hi Benjamin,','','I’d love to work with you on a product video.','',
+  'Brand or product: '+product,'Opening: '+shot.value+' — '+shot.parentElement.querySelector('small').textContent,
+  'Where we’ll share it: ','Timing: ','Budget: ','','Thanks,'].join('\n');
 }
-function updateBrief(){q('.receipt').textContent='';q('.build textarea').hidden=true;brief()}
-choices.forEach(el=>el.addEventListener('change',updateBrief));brand.addEventListener('input',updateBrief);brief();
-async function copyText(text,status,area){
+async function copyText(text,status,field){
  clearTimeout(status.timeout);
- try{await navigator.clipboard.writeText(text);status.textContent=area?'Brief copied':'Email copied'}
- catch{
-  if(area){area.hidden=false;area.focus();area.select()}
-  else{const range=document.createRange();range.selectNodeContents(q('#email'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range)}
+ const isBrief=field instanceof HTMLTextAreaElement;
+ try{
+  await navigator.clipboard.writeText(text);
+  status.textContent=isBrief?'Brief copied':'Email copied';
+ }catch{
+  if(isBrief){field.hidden=false;field.focus();field.select()}
+  else{
+   const range=document.createRange();range.selectNodeContents(field);
+   const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+  }
   status.textContent='Text selected. Use Copy to save it.';
  }
- status.timeout=setTimeout(()=>status.textContent='',3500);
+ status.timeout=setTimeout(()=>status.textContent='',4000);
 }
-q('.copy-email').onclick=()=>copyText(email,q('.notice'));
-q('.copy-brief').onclick=()=>copyText(brief(),q('.receipt'),q('.build textarea'));
+q('.copy-email').onclick=()=>copyText(email,q('.notice'),q('#email'));
+
+
+const panel=q('#reach'),message=q('#reach-text'),address=q('.reach-address');
+const mail=q('.reach-mail'),feedback=q('.reach-status'),buildLink=q('.reach-build');
+const routes={
+ brand:['Brand inquiries','Email me your product, budget and timing, or message me on Instagram. Want help getting started? You can plan a video below.'],
+ plan:['Plan a video','Pick an opening and add your product. Review the draft, then send it from your email app.'],
+ hello:['Say hello','What caught your eye? Send me a note by email or find me on Instagram.'],
+ draft:['Your draft','Edit your message below. Copy it or open your email app to send it.']
+};
+let opener,subject;
+address.textContent=email;
+function updateMail(){
+ const body=message.value;
+ mail.href='mailto:'+email+'?subject='+encodeURIComponent(subject)+(body?'&body='+encodeURIComponent(body):'');
+}
+message.addEventListener('input',()=>{feedback.textContent='';updateMail()});
+function showPanel(event){
+ if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+ event.preventDefault();
+ opener=event.currentTarget;
+ clearMouse();lenis?.stop();
+ root.classList.add('reach-open');
+ displayContact(opener.dataset.contact);
+ panel.showModal();panel.scrollTop=0;
+}
+function displayContact(mode){
+ panel.dataset.mode=mode;
+ q('#reach-title').textContent=routes[mode][0];
+ q('#reach-note').textContent=routes[mode][1];
+ buildLink.hidden=mode!=='brand';
+ q('.reach-back').hidden=mode!=='plan'&&mode!=='draft';
+ q('.reach-plan').hidden=mode!=='plan';
+ q('.reach-draft').hidden=mode!=='draft';
+ for(const node of [address,mail.parentElement,feedback])node.hidden=mode==='plan';
+ clearTimeout(feedback.timeout);feedback.textContent='';
+ if(mode==='draft'){
+  const body=brief();
+  if(message.defaultValue!==body){message.value=body;message.defaultValue=body}
+  updateMail();
+ }else mail.href=opener.href;
+ panel.scrollTop=0;
+ if(panel.open)q('#reach-title').focus({preventScroll:true});
+}
+function dismiss(){
+ if(!panel.open)return;
+ panel.close();root.classList.remove('reach-open');lenis?.start();
+ opener?.focus({preventScroll:true});
+}
+if(typeof panel.showModal==='function'){
+ document.querySelectorAll('[data-contact]').forEach(link=>{
+  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls','reach');
+  link.addEventListener('click',showPanel);
+ });
+}
+q('.reach-close').onclick=dismiss;
+panel.addEventListener('cancel',event=>{event.preventDefault();dismiss()});
+panel.addEventListener('click',event=>{if(event.target===panel)dismiss()});
+buildLink.onclick=()=>displayContact('plan');
+q('.draft').onclick=()=>displayContact('draft');
+q('.reach-back').onclick=()=>displayContact(panel.dataset.mode==='draft'?'plan':'brand');
+if(location.hash==='#angles'&&typeof panel.showModal==='function'){
+ q('#contact').scrollIntoView();
+ q('[data-contact="brand"]').click();
+ displayContact('plan');
+}
+q('.reach-copy').onclick=()=>copyText(email,feedback,address);
+q('.reach-copy-brief').onclick=()=>copyText(message.value,feedback,message);
+mail.addEventListener('click',()=>{
+ clearTimeout(feedback.timeout);
+ feedback.textContent='No app opened? Copy the email address above.';
+});
+addEventListener('popstate',dismiss);
 
 })();
