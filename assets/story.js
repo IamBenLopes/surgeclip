@@ -63,7 +63,9 @@ hero.addEventListener('pointerleave',releasePatch);
 hero.addEventListener('pointerdown',trail,{passive:true});
 function setHeld(on){
  held=on;hover=null;strokes=[];button.setAttribute('aria-pressed',String(on));
- button.querySelector('span').textContent=on?'Show outline':'Reveal camera';schedule();
+ const label=on?'Show outline':'Reveal camera';
+ button.setAttribute('aria-label',label);
+ button.querySelector('span').textContent=label;schedule();
 }
 ghost.onclick=()=>setHeld(!held);
 button.onclick=()=>setHeld(!held);
@@ -78,6 +80,7 @@ function loadCamera(){
 }
 const first=q('.first'),surname=q('.last'),lines=q('.lines'),bottom=q('.bottom'),role=q('.role'),finder=q('.finder'),hud=q('.hud'),signature=q('.autograph'),shutter=q('.shutter'),header=q('header'),pin=q('.pin');
 const sweep=q('.sweep'),[trackA,trackB]=sweep.children,progress=q('.film-progress'),tilt=q('.tilt'),capture=q('.capture'),note=q('#capture-note');
+const rail=q('.link-rail');
 q('.set-lines').innerHTML=lines.innerHTML;
 root.classList.add('enhanced');
 gsap.registerPlugin(ScrollTrigger,SplitText);
@@ -112,7 +115,9 @@ function draw(s){
   picture.style.transformOrigin='50% 0';
   transform(picture,'translate3d('+photoX*take+'px,'+photoY*take+'px,0) scale('+lerp(1,photoScale,take)+')');
   transform(lines,'rotate('+(-23*take)+'deg) scale('+(1+.28*take)+')');
-  first.style.translate=(-gone*42)+'vw 0';surname.style.translate=gone*42+'vw 0';
+  first.style.translate=(-gone*42)+'vw 0';surname.style.translate=(w>h*1.2?-1:1)*gone*42+'vw 0';
+  opacity(rail,1-hide);transform(rail,'translate3d('+(hide*8)+'vw,0,0)');
+  rail.style.pointerEvents=hide>.8?'none':'';
   opacity(ghost,1-smooth(.061,.154,s));opacity(bottom,1-hide);opacity(role,1-hide);
   const ui=smooth(.206,.281,s);
   opacity(finder,ui);opacity(signature,smooth(.126,.18,s)*(1-smooth(.253,.311,s)));
@@ -130,7 +135,7 @@ function draw(s){
  window.cameraProgress=turn;window.setCameraProgress?.(turn);
 }
 function setPlain(){
- for(const el of [first,surname,hero,lines,ghost,role,bottom,picture,finder,signature,device,copy,shutter,director,trackA,trackB])el.removeAttribute('style');
+ for(const el of [first,surname,hero,lines,ghost,role,rail,bottom,picture,finder,signature,device,copy,shutter,director,trackA,trackB])el.removeAttribute('style');
 }
 let wheelScroll=0,clock=0,previousFrame=16,frameStep=16;
 // Soften an isolated raster stall, then follow the actual frame cadence.
@@ -478,7 +483,7 @@ q('.draft').onclick=()=>displayContact('draft');
 q('.reach-back').onclick=()=>displayContact(panel.dataset.mode==='draft'?'plan':'brand');
 if(location.hash==='#angles'&&typeof panel.showModal==='function'){
  q('#contact').scrollIntoView();
- q('[data-contact="brand"]').click();
+ q('#contact [data-contact="brand"]').click();
  displayContact('plan');
 }
 q('.reach-copy').onclick=()=>copyText(email,feedback,address);

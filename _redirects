@@ -1,4 +1,8 @@
 # The full Surgeclip site was taken down on 2026-11-24 (branch full-site-2026-11-24 has it). Old links go home.
+/tiktok/ /tiktok 302
+/instagram/ /instagram 302
+/tiktok /index.html 200
+/instagram /index.html 200
 /account/* / 302
 /clip/* / 302
 /download/* / 302
