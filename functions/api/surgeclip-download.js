@@ -1,5 +1,9 @@
-// The bucket is private. This endpoint intentionally serves only the public release.
-const zip = 'SurgeClip.zip';
+// Exact public routes only. Never use a request segment, query or header as an R2 key.
+const files = new Map([
+  ['/api/surgeclip-download', {zip:'SurgeClip.zip', count:true}],
+  ['/api/surgeclip-claude', {zip:'SurgeClip-Claude.zip', count:true}],
+  ['/api/surgeclip-captions', {zip:'SurgeClip-Captions.zip', count:false}]
+]);
 const base = {
   'Allow':'GET, HEAD',
   'Cache-Control':'private, no-store, no-transform',
@@ -33,7 +37,9 @@ export async function onRequest(ctx) {
   const {request,env} = ctx;
   const head = request.method === 'HEAD';
   if (!head && request.method !== 'GET') return empty(405);
-  if (new URL(request.url).pathname !== '/api/surgeclip-download') return empty(404);
+  const entry = files.get(new URL(request.url).pathname);
+  if (!entry) return empty(404);
+  const {zip, count} = entry;
   const bucket = env.SURGECLIP_FILES;
   if (!bucket) return empty(503);
   const raw = request.headers.get('Range');
@@ -58,7 +64,7 @@ export async function onRequest(ctx) {
   const headers = new Headers({
     ...base,
     'Content-Type':'application/zip',
-    'Content-Disposition':'attachment; filename="SurgeClip.zip"',
+    'Content-Disposition':'attachment; filename="'+zip+'"',
     'Accept-Ranges':'bytes',
     'Content-Length':String(range ? range.length : obj.size),
     'ETag':obj.httpEtag,
@@ -66,6 +72,6 @@ export async function onRequest(ctx) {
   });
   if (range) headers.set('Content-Range','bytes '+range.offset+'-'+(range.offset+range.length-1)+'/'+obj.size);
   const response = new Response(head ? null : obj.body, {status:range ? 206 : 200,headers});
-  if (!head && raw === null) track(ctx);
+  if (count && !head && raw === null) track(ctx);
   return response;
 }
