@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/engagement"],"exclude":[]}
+{"version":1,"include":["/api/engagement","/api/surgeclip-download","/api/surgeclip-feedback"],"exclude":[]}

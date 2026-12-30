@@ -1,0 +1,104 @@
+[hidden]{display:none!important}
+body{min-height:100svh;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column}
+.progress{display:flex;align-items:center;gap:5px;color:#ccd0d9;font-size:13px;font-variant-numeric:tabular-nums}
+.progress i{height:4px;width:25px;transform:skewX(-18deg);background:#444651}
+.progress .done{background:#5376ff}
+.progress span{margin-left:8px}
+.questions .hero{flex:1;align-content:center;padding-block:clamp(30px,4vw,70px);min-height:0;row-gap:26px}
+.questions .intro h1{font-size:min(7.9vw,145px);margin-block:14px}
+.questions .lead{font-size:clamp(19px,1.5vw,28px)}
+.prompt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prompt h2{font-size:clamp(20px,1.56vw,29px);margin:0}
+#skip{padding:0 14px;min-height:45px;font-size:15px;white-space:nowrap;color:#fff;background:#41434b;display:inline-flex;align-items:center;border-radius:7px;font-weight:710;letter-spacing:-.02em}
+#skip:hover,#skip:focus-visible{background:#595c68}
+.sub{font-size:15px;color:var(--muted);margin:6px 0 18px}
+form{gap:14px;font-size:16px}
+label{font-weight:660}
+select,input{padding:11px 12px;font-weight:500;min-height:46px;margin-top:4px}
+#receipt:empty{display:none}
+.note a,.requirement a{color:#f6f4ec;text-decoration:underline;text-underline-offset:3px}
+.simple{width:min(655px,100%);margin:auto;padding-block:clamp(44px,10vh,128px)}
+.simple h1{font-size:clamp(52px,8.4vw,115px);line-height:1.1;margin-block:25px}
+.simple .lead{max-width:45ch;font-size:clamp(20px,1.65vw,26px);line-height:1.35}
+.simple .buttons{margin-block:28px 14px}
+.simple .buttons a{font-size:17px;padding-inline:12px}
+.requirement{border-block:var(--rule);padding-block:20px;color:var(--muted);margin-top:30px}
+.requirement strong{display:block;color:var(--fg,#f6f4ec);margin-bottom:5px}
+#reference{margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+.choice footer,.simulate footer,.download footer{border-top:var(--rule)}
+.download #setup{border-bottom:0;border-top:var(--rule)}
+.final{text-align:center;width:min(850px,100%)}
+.final .kicker,.final .buttons{justify-content:center}
+.final .lead,.final .buttons{margin-inline:auto}
+.final .buttons{max-width:365px}
+@media(max-width:1020px) and (min-width:851px){.prompt h2{font-size:19px}#skip{font-size:14px;padding-inline:9px}}
+@media(max-width:850px){
+.questions .hero{padding-top:24px;gap:22px}
+.questions .intro h1{font-size:min(17vw,95px);margin-block:12px}
+.questions .lead{max-width:none}
+.prompt h2{font-size:clamp(18px,4vw,25px)}
+.sub{margin:6px 0 14px}
+.questions figure{border-top:var(--rule);padding-top:24px}
+.simple h1{font-size:clamp(50px,13.6vw,104px)}
+.simple.final h1{font-size:clamp(44px,13.4vw,94px)}
+}
+@media(max-width:560px){
+.progress i{width:15px}
+.simple .buttons{flex-direction:column}
+.simple .buttons a{width:100%;min-height:55px}
+.simple{padding-block:44px}
+.simple h1{margin-block:18px}
+.requirement{margin-top:22px}
+#skip{padding-inline:10px;font-size:14px}
+.questions .hero{gap:18px}
+.sub{font-size:14px}
+form{gap:12px}
+}
+@media(max-width:389px){.prompt h2{font-size:17px}#skip{padding-inline:8px;font-size:13px}}
+@media(max-width:350px){.prompt h2{display:none}.prompt #skip{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.28s;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
+
+/* Keep the quiet actions readable on a dark background. */
+#skip,.buttons .free{background:#25272c;color:#b9bbc2;border:1px solid #404248;font-weight:640}
+#skip,.buttons .free,.tip{border-radius:28px;min-height:48px;transition:background-color .2s cubic-bezier(.2,0,0,1),box-shadow .2s cubic-bezier(.2,0,0,1),transform .2s cubic-bezier(.2,0,0,1)}
+.tip,.buttons .tip{background:#284fef;min-height:56px;box-shadow:0 3px 10px #0003}
+.buttons .free{min-height:56px}
+#skip:hover,.buttons .free:hover,#skip:focus-visible,.buttons .free:focus-visible{background:#32343b;color:#e3e5ec;border-color:#666970}
+.tip:hover,.tip:focus-visible{background:#345bff;box-shadow:0 5px 15px #0005}
+#skip:active,.buttons .free:active,.tip:active{transform:scale(.98)}
+input::placeholder{color:#a8aab1}
+.tip:disabled{opacity:.72;cursor:wait}
+.buttons{gap:14px}
+#skip{padding-inline:15px;font-size:14px}
+@media(max-width:560px){.buttons{gap:12px}#skip{padding-inline:12px;font-size:13px}.simple .buttons a{min-height:54px}}
+@media(max-width:365px){.prompt h2{display:none}.prompt #skip{width:100%;justify-content:center;font-size:14px}}
+@media(max-height:740px) and (max-width:560px){
+ header{padding:12px 0}
+ .simple{padding-block:24px}
+ .simple h1{margin:12px 0}
+ .simple .lead{font-size:18px}
+ .requirement{margin-top:16px;padding-block:14px}
+ .simple .buttons{margin-block:18px 10px}
+ .questions .hero{padding-top:14px;gap:14px}
+ .questions .intro h1{font-size:48px;margin:7px 0}
+ .questions .lead{font-size:17px}
+ .sub{margin-bottom:9px}
+ form{gap:8px}
+ label{font-size:15px}select,input{font-size:16px;padding:9px;min-height:44px}
+}
+@media(max-height:620px) and (max-width:560px){
+ .questions .intro .lead{display:none}
+ .sub{font-size:13px}
+ .questions .intro h1{margin-bottom:0}
+ .questions .hero{gap:12px}
+ .questions .tip{min-height:48px}
+ .simple .buttons{gap:10px}
+ .simple .buttons a{min-height:50px}
+}
+@media(max-height:780px) and (min-width:851px){
+ .questions .hero{padding-block:18px;row-gap:16px}
+ .questions .intro h1{font-size:min(7vw,80px);margin:10px 0}
+ .questions .sub{margin-bottom:10px}form{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){#skip,.buttons .free,.tip{transition:none;transform:none}}
