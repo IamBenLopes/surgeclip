@@ -2,13 +2,17 @@
 (() => {
   'use strict';
   const path = location.pathname.replace(/\/$/, '');
+  const sourcePaths = new Map([
+    ['/ig', 'instagram'], ['/tt', 'tiktok'], ['/fb', 'facebook'],
+    ['/instagram', 'instagram'], ['/tiktok', 'tiktok']
+  ]);
   if (!['https://surgeclip.app', 'https://www.surgeclip.app'].includes(location.origin) ||
-      !['', '/index.html', '/tiktok', '/instagram'].includes(path) ||
+      (path !== '' && path !== '/index.html' && !sourcePaths.has(path)) ||
       navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' ||
       window.doNotTrack === '1' || typeof fetch !== 'function') return;
 
   function acquisition() {
-    if (path === '/tiktok' || path === '/instagram') return path.slice(1);
+    if (sourcePaths.has(path)) return sourcePaths.get(path);
     const tag = new URLSearchParams(location.search).get('utm_source')?.trim().toLowerCase();
     const tags = new Map([
       ['ig','instagram'], ['tt','tiktok'], ['fb','facebook'], ['yt','youtube'], ['twitter','x']
